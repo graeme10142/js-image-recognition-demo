@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript Image Recognition Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>JavaScript Image Recognition</h1>
+        <p>Browser-based classification with TensorFlow.js and MobileNet</p>
+    </header>
+
+    <main>
+        <!-- Model Status -->
+        <section class="model-status">
+            <div id="modelStatus" class="status loading">
+                <span class="status-icon"></span>
+                <span class="status-text">Loading MobileNet model (~17MB)...</span>
+            </div>
+        </section>
+
+        <!-- Main Classification Demo -->
+        <section class="demo-section">
+            <h2>Image Classification</h2>
+            <p>Upload an image or select a sample to classify it using MobileNet.</p>
+
+            <div class="classifier-container">
+                <!-- Image Input Area -->
+                <div class="input-area">
+                    <div class="upload-zone" id="dropZone">
+                        <p>Drag & drop an image here</p>
+                        <p class="upload-or">— or —</p>
+                        <label class="btn btn-primary">
+                            Choose File
+                            <input type="file" id="fileInput" accept="image/*" hidden>
+                        </label>
+                    </div>
+
+                    <div class="url-input">
+                        <input type="text" id="urlInput" placeholder="Or paste an image URL...">
+                        <button id="urlBtn" class="btn">Classify URL</button>
+                    </div>
+
+                    <div class="sample-images">
+                        <p>Try a sample:</p>
+                        <div class="sample-grid">
+                            <img src="https://res.cloudinary.com/demo/image/upload/w_100,h_100,c_fill/cld-sample.jpg" 
+                                 data-full="https://res.cloudinary.com/demo/image/upload/w_400,q_auto,f_auto/cld-sample.jpg"
+                                 alt="Food" class="sample-thumb">
+                            <img src="https://res.cloudinary.com/demo/image/upload/w_100,h_100,c_fill/samples/animals/cat.jpg" 
+                                 data-full="https://res.cloudinary.com/demo/image/upload/w_400,q_auto,f_auto/samples/animals/cat.jpg"
+                                 alt="Cat" class="sample-thumb">
+                            <img src="https://res.cloudinary.com/demo/image/upload/w_100,h_100,c_fill/samples/animals/dog.jpg" 
+                                 data-full="https://res.cloudinary.com/demo/image/upload/w_400,q_auto,f_auto/samples/animals/dog.jpg"
+                                 alt="Dog" class="sample-thumb">
+                            <img src="https://res.cloudinary.com/demo/image/upload/w_100,h_100,c_fill/samples/food/spices.jpg" 
+                                 data-full="https://res.cloudinary.com/demo/image/upload/w_400,q_auto,f_auto/samples/food/spices.jpg"
+                                 alt="Spices" class="sample-thumb">
+                            <img src="https://res.cloudinary.com/demo/image/upload/w_100,h_100,c_fill/samples/bike.jpg" 
+                                 data-full="https://res.cloudinary.com/demo/image/upload/w_400,q_auto,f_auto/samples/bike.jpg"
+                                 alt="Bike" class="sample-thumb">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview and Results -->
+                <div class="output-area">
+                    <div class="preview-box">
+                        <img id="previewImage" src="" alt="Preview" style="display: none;">
+                        <div id="previewPlaceholder" class="placeholder">
+                            <p>Select an image to classify</p>
+                        </div>
+                    </div>
+
+                    <div class="results-box">
+                        <h3>Predictions</h3>
+                        <div class="confidence-filter">
+                            <label>Min confidence: <span id="thresholdValue">10%</span></label>
+                            <input type="range" id="thresholdSlider" min="0" max="100" value="10">
+                        </div>
+                        <div id="results" class="results-list">
+                            <p class="placeholder-text">Predictions will appear here</p>
+                        </div>
+                        <div id="classifyTime" class="timing"></div>
+                    </div>
+                </div>
+            </div>
+
+            <details>
+                <summary>View Code</summary>
+                <pre><code>// Load MobileNet model (do this once)
+const model = await mobilenet.load();
+
+// Classify an image element
+const predictions = await model.classify(imgElement);
+
+// Results format:
+// [
+//   { className: 'golden retriever', probability: 0.89 },
+//   { className: 'Labrador retriever', probability: 0.05 }
+// ]</code></pre>
+            </details>
+        </section>
+
+        <!-- Cloudinary Transforms Demo -->
+        <section class="demo-section">
+            <h2>Cloudinary Transformations for Recognition</h2>
+            <p>See how preprocessing transforms affect the same image. Consistent sizing improves model accuracy.</p>
+
+            <div class="transform-comparison">
+                <div class="transform-card">
+                    <h4>Original (variable size)</h4>
+                    <img id="transformOriginal" 
+                         src="https://res.cloudinary.com/demo/image/upload/sample.jpg" 
+                         alt="Original" crossorigin="anonymous">
+                    <code>No transforms</code>
+                    <button class="btn btn-small classify-transform" data-target="transformOriginal">Classify</button>
+                    <div class="transform-results"></div>
+                </div>
+
+                <div class="transform-card">
+                    <h4>Resized 224×224</h4>
+                    <img id="transformResized" 
+                         src="https://res.cloudinary.com/demo/image/upload/w_224,h_224,c_fill/sample.jpg" 
+                         alt="Resized" crossorigin="anonymous">
+                    <code>w_224,h_224,c_fill</code>
+                    <button class="btn btn-small classify-transform" data-target="transformResized">Classify</button>
+                    <div class="transform-results"></div>
+                </div>
+
+                <div class="transform-card">
+                    <h4>Smart Crop + Enhance</h4>
+                    <img id="transformSmart" 
+                         src="https://res.cloudinary.com/demo/image/upload/w_224,h_224,c_fill,g_auto,e_improve/sample.jpg" 
+                         alt="Smart" crossorigin="anonymous">
+                    <code>w_224,h_224,c_fill,g_auto,e_improve</code>
+                    <button class="btn btn-small classify-transform" data-target="transformSmart">Classify</button>
+                    <div class="transform-results"></div>
+                </div>
+            </div>
+
+            <details>
+                <summary>View Code</summary>
+                <pre><code>// Build optimized Cloudinary URL for recognition
+function getOptimizedUrl(cloudName, publicId) {
+    const transforms = 'w_224,h_224,c_fill,g_auto,q_auto';
+    return `https://res.cloudinary.com/${cloudName}/image/upload/${transforms}/${publicId}`;
+}
+
+// Key transforms for recognition:
+// w_224,h_224   - MobileNet's expected input size
+// c_fill        - Fill dimensions without distortion
+// g_auto        - Smart crop focusing on subject
+// e_improve     - Auto-enhance lighting/contrast
+// q_auto        - Optimize quality</code></pre>
+            </details>
+        </section>
+
+        <!-- Webcam Demo (if available) -->
+        <section class="demo-section">
+            <h2>Live Webcam Classification</h2>
+            <p>Classify frames from your webcam in real-time.</p>
+
+            <div class="webcam-container">
+                <div class="webcam-preview">
+                    <video id="webcam" autoplay playsinline></video>
+                    <canvas id="webcamCanvas" style="display: none;"></canvas>
+                </div>
+                <div class="webcam-controls">
+                    <button id="startWebcam" class="btn btn-primary">Start Webcam</button>
+                    <button id="captureFrame" class="btn" disabled>Capture & Classify</button>
+                    <button id="stopWebcam" class="btn btn-secondary" disabled>Stop</button>
+                </div>
+                <div id="webcamResults" class="results-list">
+                    <p class="placeholder-text">Capture a frame to classify</p>
+                </div>
+            </div>
+
+            <details>
+                <summary>View Code</summary>
+                <pre><code>// Access webcam
+const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+video.srcObject = stream;
+
+// Capture frame to canvas
+ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+// Classify the canvas directly
+const predictions = await model.classify(canvas);</code></pre>
+            </details>
+        </section>
+
+        <!-- Multiple Images Demo -->
+        <section class="demo-section">
+            <h2>Batch Classification</h2>
+            <p>Classify multiple Cloudinary images at once. Model loads once, then classifies each image.</p>
+
+            <div class="batch-container">
+                <button id="runBatch" class="btn btn-primary">Classify All Images</button>
+                <div id="batchGrid" class="batch-grid">
+                    <div class="batch-item">
+                        <img src="https://res.cloudinary.com/demo/image/upload/w_200,h_200,c_fill/samples/animals/reindeer.jpg" 
+                             crossorigin="anonymous" alt="Reindeer">
+                        <div class="batch-result"></div>
+                    </div>
+                    <div class="batch-item">
+                        <img src="https://res.cloudinary.com/demo/image/upload/w_200,h_200,c_fill/samples/food/fish-vegetables.jpg" 
+                             crossorigin="anonymous" alt="Food">
+                        <div class="batch-result"></div>
+                    </div>
+                    <div class="batch-item">
+                        <img src="https://res.cloudinary.com/demo/image/upload/w_200,h_200,c_fill/samples/landscapes/beach-boat.jpg" 
+                             crossorigin="anonymous" alt="Boat">
+                        <div class="batch-result"></div>
+                    </div>
+                    <div class="batch-item">
+                        <img src="https://res.cloudinary.com/demo/image/upload/w_200,h_200,c_fill/samples/people/bicycle.jpg" 
+                             crossorigin="anonymous" alt="Bicycle">
+                        <div class="batch-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <details>
+                <summary>View Code</summary>
+                <pre><code>// Classify multiple images efficiently
+async function classifyBatch(images) {
+    const results = [];
+    
+    for (const img of images) {
+        const predictions = await model.classify(img);
+        results.push({
+            image: img,
+            topPrediction: predictions[0]
+        });
+    }
+    
+    return results;
+}</code></pre>
+            </details>
+        </section>
+    </main>
+
+    <footer>
+        <p>
+            Built with <a href="https://www.tensorflow.org/js">TensorFlow.js</a> and 
+            <a href="https://cloudinary.com">Cloudinary</a>.
+            <a href="https://cloudinary.com/users/register/free">Get a free account</a> to use your own images.
+        </p>
+    </footer>
+
+    <!-- TensorFlow.js and MobileNet -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+    <script src="script.js"></script>
+</body>
+</html>
